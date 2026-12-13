@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { LogOut, MapPin, Plus, RefreshCw, Search, Settings, Tag, UserCircle } from 'lucide-react';
 import { FriendRecord, fetchFriends } from '../lib/api';
 import { getAccessToken, logout } from '../lib/firebase';
+import ProfileImport from '../components/ProfileImport';
 import IgAvatar from '../components/IgAvatar';
 import SpeakNameButton from '../components/SpeakNameButton';
 import LanguageSwitcher from '../components/LanguageSwitcher';
@@ -116,6 +117,7 @@ export default function Dashboard({ spreadsheetId }: { spreadsheetId: string }) 
           </div>
         </div>
 
+        <div className="mb-3"><ProfileImport /></div>
         <div className="relative" data-tour="search">
           <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
           <input

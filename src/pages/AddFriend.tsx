@@ -1,44 +1,70 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 import { FriendRecord, addFriend, fetchFriends } from '../lib/api';
 import { getAccessToken } from '../lib/firebase';
+import { parseProfile, validHandle, type ImportDraft } from '../lib/profile';
+import { useProfileFields } from '../lib/useProfileFields';
 import AvatarUploadField from '../components/AvatarUploadField';
 import InstagramIdField from '../components/InstagramIdField';
 import TagPicker from '../components/TagPicker';
 import { useI18n } from '../i18n';
 
-export default function AddFriend({ spreadsheetId }: { spreadsheetId: string }) {
+export default function AddFriend({ spreadsheetId, note, onMatch }: {
+  spreadsheetId: string; note: string; onMatch: (friends: FriendRecord[]) => void;
+}) {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const draft = useLocation().state as ImportDraft | null;
   const [isSaving, setIsSaving] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [existing, setExisting] = useState<FriendRecord[]>([]);
   const [formData, setFormData] = useState({
-    username: '', name: '', occasion: '', date: new Date().toISOString().split('T')[0],
-    location: '', tags: '', notes: '', photoUrl: '', reminderDate: '', instagramUserId: '',
+    username: draft?.handle || '', name: '', occasion: '', date: new Date().toLocaleDateString('sv-SE'),
+    location: '', tags: '', notes: draft?.handle ? note : '', photoUrl: '', reminderDate: '', instagramUserId: '',
     birthday: '',
   });
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
         const token = await getAccessToken();
-        if (token) setExisting(await fetchFriends(token, spreadsheetId));
-      } catch (error) {
-        console.error(error);
+        if (!token) throw new Error('Missing token');
+        const friends = await fetchFriends(token, spreadsheetId);
+        if (cancelled) return;
+        const match = draft?.handle && friends.find(friend =>
+          friend.username.trim().toLowerCase() === draft.handle.toLowerCase());
+        if (match) {
+          onMatch(friends);
+          navigate('/edit/' + encodeURIComponent(match.id), { replace: true, state: draft });
+          return;
+        }
+        setExisting(friends);
+        setChecking(false);
+      } catch {
+        if (!cancelled) setFailed(true);
       }
     })();
-  }, [spreadsheetId]);
+    return () => { cancelled = true; };
+  }, [spreadsheetId, draft, navigate]);
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = event.target;
-    const cleaned = name === 'username' ? value.trim().replace(/^@/, '') : value;
-    setFormData((current) => ({ ...current, [name]: cleaned }));
+  const { change: handleChange, editField, onProfile, fetching, setFetching } = useProfileFields(formData, setFormData);
+
+  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+    // Use the same import path on a blank Add screen. Never discard a draft.
+    const { date, ...fields } = formData;
+    if (draft?.handle || Object.values(fields).some(Boolean) || date !== new Date().toLocaleDateString('sv-SE')) return;
+    const handle = parseProfile(event.clipboardData.getData('text'));
+    if (!handle) return;
+    event.preventDefault();
+    navigate('/add', { replace: true, state: { handle, auto: true } });
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!formData.username) return;
+    if (checking || isSaving || fetching || !validHandle(formData.username)) return;
     if (!spreadsheetId) {
       alert(t('form.databaseNotReady'));
       return;
@@ -67,7 +93,7 @@ export default function AddFriend({ spreadsheetId }: { spreadsheetId: string }) 
         lastCheckedAt: '',
       };
       await addFriend(token, spreadsheetId, newFriend);
-      navigate('/');
+      navigate('/', { replace: true });
     } catch (error: any) {
       console.error(error);
       alert(error?.message || t('form.saveFailed'));
@@ -75,6 +101,15 @@ export default function AddFriend({ spreadsheetId }: { spreadsheetId: string }) 
       setIsSaving(false);
     }
   };
+
+  if (failed) return (
+    <div role="alert" className="mx-auto max-w-md space-y-4 p-6">
+      <p>{t('import.retry')}</p>
+      <button onClick={() => window.location.reload()} className="mr-4 text-indigo-700">{t('common.sync')}</button>
+      <Link to="/">{t('common.back')}</Link>
+    </div>
+  );
+  if (checking && draft?.handle) return <p role="status" className="p-10 text-center">{t('common.loading')}</p>;
 
   return (
     <div className="mx-auto flex h-screen max-w-md flex-col bg-gray-50">
@@ -89,11 +124,11 @@ export default function AddFriend({ spreadsheetId }: { spreadsheetId: string }) 
           data-tour="save-friend"
           type="button"
           onClick={handleSubmit}
-          disabled={isSaving || !formData.username}
+          disabled={checking || isSaving || fetching || !validHandle(formData.username)}
           className="flex h-10 flex-none items-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
         >
           {isSaving ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Save className="h-4 w-4" />}
-          {isSaving ? t('common.saving') : t('common.save')}
+          {fetching ? t('instagramId.fetching') : isSaving ? t('common.saving') : t('common.save')}
         </button>
       </header>
 
@@ -102,43 +137,53 @@ export default function AddFriend({ spreadsheetId }: { spreadsheetId: string }) 
           <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
             <h2 className="text-sm font-bold uppercase text-gray-400">{t('form.profile')}</h2>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">{t('form.username')} *</label>
+              <label htmlFor="username" className="mb-1 block text-sm font-medium text-gray-700">{t('form.username')} *</label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">@</span>
-                <input type="text" name="username" required value={formData.username} onChange={handleChange} className="w-full rounded-lg border border-gray-300 py-2 pl-8 pr-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" placeholder="cristiano" />
+                <input type="text" id="username" name="username" onPaste={handlePaste} autoCapitalize="none" spellCheck={false} required value={formData.username} onChange={handleChange} className="w-full rounded-lg border border-gray-300 py-2 pl-8 pr-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" placeholder="cristiano" />
               </div>
+              {((formData.username && !validHandle(formData.username)) || (!formData.username && draft?.handle === '')) &&
+                <p role="alert" className="mt-1 text-xs text-red-700">{t('import.invalid')}</p>}
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">{t('form.realName')}</label>
-              <input type="text" name="name" value={formData.name} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" placeholder="Chris" />
+              <label htmlFor="name" className="mb-1 block text-sm font-medium text-gray-700">{t('form.realName')}</label>
+              <input type="text" id="name" name="name" value={formData.name} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" placeholder="Chris" />
             </div>
-            <div data-tour="birthday">
-              <label className="mb-1 block text-sm font-medium text-gray-700">{t('form.birthday')}</label>
-              <input type="date" name="birthday" value={formData.birthday} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" />
+            <div>
+              <label htmlFor="notes" className="mb-1 block text-sm font-medium text-gray-700">{t('form.notes')}</label>
+              <textarea id="notes" name="notes" value={formData.notes} onChange={handleChange} rows={2} className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" placeholder={t('form.notesPlaceholder')} />
             </div>
-            <AvatarUploadField value={formData.photoUrl} onChange={(photoUrl) => setFormData((current) => ({ ...current, photoUrl }))} name={formData.name || formData.username} username={formData.username} />
+            <AvatarUploadField value={formData.photoUrl} onChange={value => editField('photoUrl', value)} name={formData.name || formData.username} username={formData.username} />
             <InstagramIdField
               value={formData.instagramUserId}
-              onChange={(instagramUserId) => setFormData((current) => ({ ...current, instagramUserId }))}
+              onChange={value => editField('instagramUserId', value)}
               username={formData.username}
-              onProfile={(profile) => setFormData((current) => ({ ...current, instagramUserId: profile.id, name: current.name || profile.fullName }))}
+              imported={!!draft?.handle && draft.handle.toLowerCase() === formData.username.toLowerCase()}
+              automatic={draft?.auto && draft.handle.toLowerCase() === formData.username.toLowerCase() && (!formData.instagramUserId || !formData.photoUrl)}
+              onProfile={onProfile}
+              onBusy={setFetching}
+              hasPhoto={!!formData.photoUrl}
             />
+            <div data-tour="birthday">
+              <label htmlFor="birthday" className="mb-1 block text-sm font-medium text-gray-700">{t('form.birthday')}</label>
+              <input type="date" id="birthday" name="birthday" value={formData.birthday} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" />
+            </div>
           </section>
 
           <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
             <h2 className="text-sm font-bold uppercase text-gray-400">{t('form.meetingContext')}</h2>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">{t('form.occasion')}</label>
-              <input type="text" name="occasion" value={formData.occasion} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" placeholder={t('form.occasionPlaceholder')} />
+              <label htmlFor="occasion" className="mb-1 block text-sm font-medium text-gray-700">{t('form.occasion')}</label>
+              <input type="text" id="occasion" name="occasion" value={formData.occasion} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" placeholder={t('form.occasionPlaceholder')} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">{t('form.date')}</label>
-                <input type="date" name="date" value={formData.date} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" />
+                <label htmlFor="date" className="mb-1 block text-sm font-medium text-gray-700">{t('form.date')}</label>
+                <input type="date" id="date" name="date" value={formData.date} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">{t('form.location')}</label>
-                <input type="text" name="location" value={formData.location} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" placeholder={t('form.locationPlaceholder')} />
+                <label htmlFor="location" className="mb-1 block text-sm font-medium text-gray-700">{t('form.location')}</label>
+                <input type="text" id="location" name="location" value={formData.location} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" placeholder={t('form.locationPlaceholder')} />
               </div>
             </div>
           </section>
@@ -147,12 +192,8 @@ export default function AddFriend({ spreadsheetId }: { spreadsheetId: string }) 
             <h2 className="text-sm font-bold uppercase text-gray-400">{t('form.details')}</h2>
             <TagPicker value={formData.tags} onChange={(tags) => setFormData((current) => ({ ...current, tags }))} friends={existing} tourId="form-tags" />
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">{t('form.notes')}</label>
-              <textarea name="notes" value={formData.notes} onChange={handleChange} rows={3} className="w-full resize-none rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" placeholder={t('form.notesPlaceholder')} />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">{t('form.reminder')}</label>
-              <input type="date" name="reminderDate" value={formData.reminderDate} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" />
+              <label htmlFor="reminderDate" className="mb-1 block text-sm font-medium text-gray-700">{t('form.reminder')}</label>
+              <input type="date" id="reminderDate" name="reminderDate" value={formData.reminderDate} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" />
             </div>
           </section>
         </form>

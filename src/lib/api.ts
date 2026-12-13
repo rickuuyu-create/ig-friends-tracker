@@ -1,5 +1,4 @@
-import { User } from 'firebase/auth';
-
+// Use RAW on writes to preserve long IDs and keep imported text literal.
 const SPREADSHEET_NAME = 'IG Friends Database';
 
 // The sheet's column order. New fields are always appended so that sheets
@@ -37,7 +36,7 @@ const getHeaders = (token: string) => ({
 
 const writeHeaderRow = async (token: string, spreadsheetId: string): Promise<void> => {
   await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Friends!A1:${LAST_COLUMN}1?valueInputOption=USER_ENTERED`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Friends!A1:${LAST_COLUMN}1?valueInputOption=RAW`,
     { method: 'PUT', headers: getHeaders(token), body: JSON.stringify({ values: [HEADERS] }) }
   );
 };
@@ -101,7 +100,7 @@ export const findOrCreateSpreadsheet = async (token: string): Promise<string> =>
 
 export const fetchFriends = async (token: string, spreadsheetId: string): Promise<FriendRecord[]> => {
   const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Friends!A2:${LAST_COLUMN}1000`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Friends!A2:${LAST_COLUMN}`,
     { headers: getHeaders(token) }
   );
 
@@ -155,7 +154,7 @@ export const addFriend = async (
   ]];
 
   const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Friends!A1:${LAST_COLUMN}1:append?valueInputOption=USER_ENTERED`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Friends!A1:${LAST_COLUMN}1:append?valueInputOption=RAW`,
     {
       method: 'POST',
       headers: getHeaders(token),
@@ -199,7 +198,7 @@ export const updateFriend = async (
   ]];
 
   const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Friends!A${rowIndex}:${LAST_COLUMN}${rowIndex}?valueInputOption=USER_ENTERED`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Friends!A${rowIndex}:${LAST_COLUMN}${rowIndex}?valueInputOption=RAW`,
     {
       method: 'PUT',
       headers: getHeaders(token),

@@ -18,7 +18,7 @@ IG Friends Tracker helps you remember where you met someone, what you discussed,
 
 - Private Google Sheets storage in each user's own Google Drive
 - Google sign-in through Firebase Authentication
-- English and Traditional Chinese interface with a persistent language switcher
+- English, Traditional Chinese, Simplified Chinese and Japanese with a persistent language switcher
 - First-use interactive tour with spotlight guidance across the main workflow
 - Search names, handles, occasions, locations, notes, tags and previous usernames
 - Multi-tag filtering with three quick tags and a searchable **More** menu
@@ -50,7 +50,7 @@ React 19, TypeScript, Vite, Tailwind CSS 4, Firebase Authentication, Google Shee
 public/                 PWA manifest, service worker and icons
 src/
   components/           Shared controls, tag pickers and dialogs
-  i18n/                 English and Traditional Chinese dictionaries
+  i18n/                 Four localized dictionaries
   lib/                  Google APIs, Firebase, tags, images and identity helpers
   onboarding/           First-use guided tour
   pages/                Dashboard, forms, details, settings and privacy policy
@@ -121,16 +121,25 @@ Open <http://localhost:3000>. The app creates a Sheet named **IG Friends Databas
 6. Save the permanent Instagram ID when available.
 7. On the dashboard, combine multiple tags to narrow the list.
 
+## Share or paste a profile
+
+Paste an Instagram profile link on the welcome screen or dashboard. A signed-out visitor can draft a note in memory before Google sign-in. Refreshing clears that note. Matching usernames open Edit, and new usernames open an unsaved form. Review the account before saving.
+
+On supported Android browsers, install the web app, open it once and choose **IG Friends** from the system share menu. The production service worker receives the POST locally. The development server does not register it. On iPhone, use Paste or set up an Apple Shortcut as described in the in-app sharing guide. External links use the fragment after '/share#' with a URL-encoded profile link and require a manual lookup.
+
+The production build pre-renders four localized home pages and the privacy page. Vercel routes the language query to the matching HTML. Other hosts should mirror the rules in vercel.json. Vercel Web Analytics counts page views with query strings and friend record IDs removed.
+
 ## Optional Apify integration
 
-Users who want automatic profile lookups can add their own token under **Settings**. This enables ID auto-fetch and username verification. The integration is optional; manual ID lookup remains available.
+Users who want automatic profile lookups can add their own token under **Settings**. Use the checkbox and save to opt into automatic lookup on share or paste. This sends the username to Apify and may consume paid credits. Cancelling in the app stops waiting and may not cancel the remote run. The profile link itself only provides the username.
 
-Instagram scraping can fail temporarily when Instagram changes its protections. Avatar images are not auto-imported because Instagram CDN URLs expire. The photo guide copies the entered username and opens a third-party downloader in a new tab; it never asks for an Instagram password. The external service supports public profiles only and may change or stop working.
+Instagram scraping can fail temporarily when Instagram changes its protections. A matching lookup fills blank ID, name and avatar fields. When the host permits it, the browser compresses the image locally. Otherwise the app keeps the remote link, which can expire. The photo guide copies the entered username and opens a third-party downloader in a new tab; it never asks for an Instagram password. The external service supports public profiles only and may change or stop working.
 
 ## Commands
 
 ```bash
 npm run dev       # local development server
+npm test          # import, storage and locale checks on Node 22.13+ or 24
 npm run lint      # TypeScript check
 npm run build     # production build
 npm run preview   # preview the production build

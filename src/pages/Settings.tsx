@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, ExternalLink, Play, Save } from 'lucide-react';
 import { getApifyToken, setApifyToken } from '../lib/apify';
+import ShareGuide from '../components/ShareGuide';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useI18n } from '../i18n';
 import { useOnboarding } from '../onboarding';
@@ -10,10 +11,16 @@ export default function Settings() {
   const { t } = useI18n();
   const { startTour } = useOnboarding();
   const [token, setToken] = useState(getApifyToken());
+  const [automatic, setAutomatic] = useState(() => {
+    try { return !!getApifyToken() && localStorage.getItem('ig-auto-import') === 'yes'; }
+    catch { return false; }
+  });
   const [saved, setSaved] = useState(false);
 
   const handleSave = () => {
     setApifyToken(token);
+    try { localStorage.setItem('ig-auto-import', token.trim() && automatic ? 'yes' : 'no'); }
+    catch { window.alert(t('form.saveFailed')); return; }
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2000);
   };
@@ -34,6 +41,7 @@ export default function Settings() {
             <p className="mt-1 text-xs leading-relaxed text-gray-500">{t('settings.languageHint')}</p>
           </div>
           <LanguageSwitcher />
+          <ShareGuide />
         </section>
 
         <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
@@ -46,7 +54,10 @@ export default function Settings() {
             <input
               type="password"
               value={token}
-              onChange={(event) => setToken(event.target.value)}
+              onChange={event => {
+                setToken(event.target.value);
+                setAutomatic(false);
+              }}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
               placeholder="apify_api_..."
               autoComplete="off"
@@ -55,6 +66,11 @@ export default function Settings() {
               {t('settings.getToken')}<ExternalLink className="h-3 w-3" />
             </a>
           </div>
+          <label className="flex items-start gap-2 text-sm text-gray-700">
+            <input type="checkbox" checked={automatic && !!token.trim()} disabled={!token.trim()}
+              onChange={e => setAutomatic(e.target.checked)} className="mt-1 accent-indigo-600" />
+            {t('import.optIn')}
+          </label>
           <button onClick={handleSave} className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 font-medium text-white hover:bg-indigo-700">
             {saved ? <><Check className="h-4 w-4" />{t('settings.saved')}</> : <><Save className="h-4 w-4" />{t('common.save')}</>}
           </button>

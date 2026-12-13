@@ -1,5 +1,5 @@
 // Bump this to invalidate old caches when the app shell changes.
-const CACHE = 'ig-friends-v2';
+const CACHE = 'ig-friends-v3';
 
 // Precache the app shell so the app opens offline.
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png'];
@@ -13,13 +13,34 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('ig-friends-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+
+  // Consume the OS share locally, outside analytics and the network cache.
+  if (request.method === 'POST' && request.url === self.location.origin + '/share') {
+    event.respondWith((async () => {
+      const origin = request.headers.get('Origin');
+      if ((origin && origin !== self.location.origin && origin !== 'null') ||
+          request.headers.get('Sec-Fetch-Site') === 'cross-site') {
+        return new Response('Invalid origin', { status: 403 });
+      }
+      const fields = await request.formData().catch(() => new FormData());
+      const parts = ['url', 'text', 'title'].map(key => String(fields.get(key) || '').slice(0, 4096));
+      const data = JSON.stringify(JSON.stringify(parts)).replaceAll('<', '\\u003c');
+      return new Response(
+        '<!doctype html><meta charset="utf-8"><script>try { sessionStorage.setItem("ig-share", ' +
+        data + ') } finally { location.replace("/share") }</script>',
+        { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+          'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; frame-ancestors 'none'" } }
+      );
+    })());
+    return;
+  }
 
   // Only handle same-origin GETs. Let Google/Firebase API calls pass straight through.
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) {
@@ -33,6 +54,8 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  if (!new URL(request.url).pathname.startsWith('/assets/')) return;
 
   // Static assets: serve from cache if present, otherwise fetch and cache a copy.
   event.respondWith(

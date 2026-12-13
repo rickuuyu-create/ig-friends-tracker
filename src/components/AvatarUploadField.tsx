@@ -43,7 +43,7 @@ export default function AvatarUploadField({ value, onChange, name, username }: A
         <button
           type="button"
           onClick={() => setShowHelp(true)}
-          className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
         >
           <CircleHelp className="h-3.5 w-3.5" />
           {t('avatar.help')}

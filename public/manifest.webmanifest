@@ -4,6 +4,12 @@
   "description": "Never forget who you met. A private tracker for the people you meet on Instagram.",
   "start_url": "/",
   "scope": "/",
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
   "display": "standalone",
   "background_color": "#f9fafb",
   "theme_color": "#4f46e5",

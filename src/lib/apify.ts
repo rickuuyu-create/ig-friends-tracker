@@ -26,21 +26,23 @@ export interface IgProfile {
   profilePicUrl: string;
 }
 
-export const fetchInstagramProfile = async (username: string): Promise<IgProfile | null> => {
+export const fetchInstagramProfile = async (username: string, signal?: AbortSignal): Promise<IgProfile | null> => {
   const token = getApifyToken();
   if (!token) throw new Error('No Apify token set. Add one in Settings.');
   const handle = username.trim().replace(/^@/, '');
   if (!handle) throw new Error('Enter a username first.');
 
   const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener('abort', abort, { once: true });
   // Actor runs can take up to a minute; give it room before giving up.
   const timer = setTimeout(() => controller.abort(), 120000);
   try {
     const res = await fetch(
-      `https://api.apify.com/v2/acts/${ACTOR}/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`,
+      `https://api.apify.com/v2/acts/${ACTOR}/run-sync-get-dataset-items`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ usernames: [handle] }),
         signal: controller.signal,
       }
@@ -52,17 +54,21 @@ export const fetchInstagramProfile = async (username: string): Promise<IgProfile
     const items = await res.json();
     if (!Array.isArray(items) || items.length === 0) return null;
     const p = items[0];
-    if (!p || !p.id || p.error) return null;
+    if (!p || p.error || !/^\d+$/.test(String(p.id)) ||
+        (typeof p.id === 'number' && !Number.isSafeInteger(p.id)) ||
+        p.username?.toLowerCase() !== handle.toLowerCase()) return null;
+    const photo = String(p.profilePicUrl || p.profilePicUrlHD || '');
     return {
       id: String(p.id),
       username: String(p.username || handle),
       fullName: String(p.fullName || ''),
-      profilePicUrl: String(p.profilePicUrl || ''),
+      profilePicUrl: /^https:\/\/(?:[\w-]+\.)+(?:cdninstagram\.com|fbcdn\.net|instagram\.com)\//i.test(photo) ? photo : '',
     };
   } catch (err: any) {
     if (err?.name === 'AbortError') throw new Error('Lookup timed out. Please try again.');
     throw err;
   } finally {
+    signal?.removeEventListener('abort', abort);
     clearTimeout(timer);
   }
 };

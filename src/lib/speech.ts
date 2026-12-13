@@ -23,7 +23,9 @@ export const speakName = (text: string, onFinish: () => void): void => {
   if (synthesis.speaking || synthesis.pending) synthesis.cancel();
 
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = CJK.test(text) ? 'zh-TW' : 'en-US';
+  const lang = document.documentElement.lang;
+  utterance.lang = /[\u3040-\u30ff]/.test(text) || (lang === 'ja' && CJK.test(text))
+    ? 'ja-JP' : CJK.test(text) ? (lang === 'zh-Hans' ? 'zh-CN' : 'zh-TW') : 'en-US';
   utterance.rate = 0.85; // slow enough to copy the pronunciation
   utterance.onend = onFinish;
   utterance.onerror = onFinish; // cancelling counts as an error in some browsers

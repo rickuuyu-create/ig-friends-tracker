@@ -1,27 +1,16 @@
 import { Globe2 } from 'lucide-react';
-import { useI18n } from '../i18n';
-import { cn } from '../lib/utils';
+import { locales, type Language, useI18n } from '../i18n';
 
 export default function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
-  const { language, setLanguage } = useI18n();
-
+  const { language, setLanguage, t } = useI18n();
   return (
-    <div className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm" aria-label="Language">
-      {!compact && <Globe2 className="ml-1 h-4 w-4 text-gray-400" />}
-      {(['en', 'zh-TW'] as const).map((option) => (
-        <button
-          key={option}
-          type="button"
-          onClick={() => setLanguage(option)}
-          className={cn(
-            'h-7 min-w-9 rounded-md px-2 text-xs font-semibold transition-colors',
-            language === option ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800',
-          )}
-          aria-pressed={language === option}
-        >
-          {option === 'en' ? 'EN' : '繁中'}
-        </button>
-      ))}
-    </div>
+    <label className="inline-flex h-9 items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-700">
+      {!compact && <Globe2 className="h-4 w-4 text-gray-500" />}
+      <select value={language} aria-label={t('settings.language')} className="bg-transparent text-xs font-medium"
+        onChange={e => setLanguage(e.target.value as Language)}>
+        {(Object.keys(locales) as Language[]).map(lang =>
+          <option key={lang} value={lang} lang={locales[lang].tag}>{locales[lang].name}</option>)}
+      </select>
+    </label>
   );
 }

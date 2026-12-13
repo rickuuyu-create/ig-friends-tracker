@@ -1,5 +1,5 @@
 import { BellRing, Fingerprint, Github, MapPin, ShieldCheck, Smartphone, StickyNote, Tags } from 'lucide-react';
-import { useI18n } from '../i18n';
+import { home, locales, type Language, useI18n } from '../i18n';
 
 const REPO_URL = 'https://github.com/rickuuyu-create/ig-friends-tracker';
 
@@ -105,6 +105,13 @@ export default function LandingContent({ onGetStarted }: { onGetStarted: () => v
             {t('landing.github')}
           </a>
         </section>
+        <nav className="flex flex-wrap justify-center gap-5 text-sm text-indigo-700" aria-label="Languages">
+          {(Object.keys(locales) as Language[]).map(lang => (
+            <a key={lang} href={lang === 'en' ? '/?lang=en' : home(lang)} hrefLang={locales[lang].tag}>
+              {locales[lang].name}
+            </a>
+          ))}
+        </nav>
       </div>
     </div>
   );

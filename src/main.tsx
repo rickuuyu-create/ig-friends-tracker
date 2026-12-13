@@ -5,7 +5,9 @@ import { Analytics } from '@vercel/analytics/react';
 import App from './App.tsx';
 import './index.css';
 import { I18nProvider } from './i18n';
+import { consumeShare } from './lib/profile';
 
+consumeShare();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
@@ -13,7 +15,12 @@ createRoot(document.getElementById('root')!).render(
         <App />
       </I18nProvider>
     </BrowserRouter>
-    <Analytics />
+    <Analytics beforeSend={event => {
+      const url = new URL(event.url, window.location.origin);
+      const page = url.pathname.replace(/^\/(edit|view)\/[^/]+$/, '/$1');
+      if (!['/', '/privacy', '/add', '/edit', '/view', '/settings'].includes(page)) return null;
+      return { ...event, url: url.origin + page };
+    }} />
   </StrictMode>,
 );
 

@@ -59,8 +59,10 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let completed = false;
     try { completed = localStorage.getItem(COMPLETED_KEY) === 'done'; } catch { /* ignore */ }
-    if (completed) return;
-    const timer = window.setTimeout(() => startTourRef.current(), 900);
+    if (completed || window.location.pathname !== '/') return;
+    const timer = window.setTimeout(() => {
+      if (window.location.pathname === '/' && document.activeElement === document.body) startTourRef.current();
+    }, 900);
     return () => window.clearTimeout(timer);
   }, []);
 
