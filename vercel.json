@@ -1,65 +1,16 @@
 {
-  "rewrites": [
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    { "src": "^/$", "has": [{ "type": "query", "key": "lang", "value": "^zh-TW$" }], "dest": "/zh-TW.html" },
+    { "src": "^/$", "has": [{ "type": "query", "key": "lang", "value": "^zh-CN$" }], "dest": "/zh-CN.html" },
+    { "src": "^/$", "has": [{ "type": "query", "key": "lang", "value": "^ja$" }], "dest": "/ja.html" },
+    { "src": "^/privacy/?$", "dest": "/privacy.html" },
+    { "src": "^/sw\\.js$", "headers": { "Cache-Control": "no-cache" }, "continue": true },
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "lang",
-          "value": "zh-TW"
-        }
-      ],
-      "destination": "/zh-TW.html"
+      "src": "^/(add|share|settings|edit/[^/]+|view/[^/]+)/?$",
+      "headers": { "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" },
+      "dest": "/index.html"
     },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "lang",
-          "value": "zh-CN"
-        }
-      ],
-      "destination": "/zh-CN.html"
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "lang",
-          "value": "ja"
-        }
-      ],
-      "destination": "/ja.html"
-    },
-    {
-      "source": "/privacy",
-      "destination": "/privacy.html"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ],
-  "headers": [
-    {
-      "source": "/sw.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/(add|share|settings|edit/.*|view/.*)",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex"
-        }
-      ]
-    }
+    { "handle": "filesystem" }
   ]
 }
