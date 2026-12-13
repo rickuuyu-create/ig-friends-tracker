@@ -22,7 +22,7 @@ What you expected to happen instead.
 
 ## Error message
 
-Paste the exact error text shown by the app (it surfaces real API errors), or any red errors from the browser console (F12 → Console).
+Share a short, redacted error message. GitHub issues are public. Remove account names, notes, Sheet links, tokens, IDs and all other personal data.
 
 ```
 (paste here)
@@ -36,4 +36,4 @@ Paste the exact error text shown by the app (it surfaces real API errors), or an
 
 ## Screenshots
 
-If applicable.
+Use fictional contacts only. Crop out personal information and browser account details.

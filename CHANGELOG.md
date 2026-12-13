@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.4.0] - 2026-12-13
+
+### Added
+
+- Try three fictional contacts without signing in. Search for a clue, edit a note and reset the sample list.
+- Paste a profile on the welcome screen or dashboard. On supported Android installations, send it from the system share menu. The new guide also covers iPhone Shortcuts.
+- Write a guest note before sign-in. Open a matching username in Edit or review a new contact before saving.
+- Opt in to Apify lookups for missing numeric IDs, names and photos on paste or supported native shares. Existing fields are preserved.
+- Simplified Chinese and Japanese alongside English and Traditional Chinese, with localized HTML for the home page and sharing guide.
+
+### Changed
+
+- Search by current or previous @handle, full-width text or a note. A matching excerpt appears only while searching.
+- Keep record IDs and URL parameters out of page-view analytics. Sample contacts stay in memory and never connect to Drive.
+- Precache the versioned offline shell and verify production routing, localized metadata and the share manifest.
+
 ## [1.3.0] - 2026-09-07
 
 ### Added

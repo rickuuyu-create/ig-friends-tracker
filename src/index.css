@@ -33,3 +33,22 @@ button:not(:disabled),
     transition-duration: 0.01ms !important;
   }
 }
+
+.demo-screen :is(button, a) {
+  transition: background-color 150ms ease, transform 150ms ease, color 150ms ease;
+}
+.demo-screen :is(button, a):active {
+  transform: translateY(1px);
+}
+.demo-screen :is(button, a, textarea, select):focus-visible {
+  outline: 3px solid #276952;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .demo-list {
+    animation: open-list 280ms ease-out;
+  }
+  @keyframes open-list {
+    from { opacity: .6; transform: translateY(6px); }
+  }
+}

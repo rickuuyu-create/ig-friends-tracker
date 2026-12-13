@@ -1,8 +1,8 @@
-// Bump this to invalidate old caches when the app shell changes.
-const CACHE = 'ig-friends-v3';
+// The production build injects the content hash and hashed asset paths.
+const CACHE = 'ig-friends-__BUILD__';
 
 // Precache the app shell so the app opens offline.
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png'];
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', /* APP_ASSETS */];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

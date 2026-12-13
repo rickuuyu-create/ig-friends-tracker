@@ -1,12 +1,21 @@
 # IG Friends Tracker
 
-**A privacy-first personal CRM for the people you meet on Instagram. Your records stay in your own Google Sheet.**
+**Remember the conversation even when you forget the Instagram handle.** Paste a profile, save a private note and find it later in your own Google Sheet.
 
-[Try the live app](https://ig-friends-tracker.vercel.app/) | [繁體中文使用說明](USAGE_zh.md) | [Privacy policy](https://ig-friends-tracker.vercel.app/privacy)
+[**Try the demo without signing in**](https://ig-friends-tracker.vercel.app/demo/github) · [Open the app](https://ig-friends-tracker.vercel.app/) · [Set up phone sharing](https://ig-friends-tracker.vercel.app/share-instagram-profile) · [Privacy](https://ig-friends-tracker.vercel.app/privacy)
 
-IG Friends Tracker helps you remember where you met someone, what you discussed, how to follow up, and which Instagram account belongs to the same person even after a username change.
+Who lent you a lens at the last photo walk? Search **35mm** in the demo. Edit the note, then search for your own word. The three contacts are fictional, and your changes disappear when you leave.
 
-> **Just want to use it?** Open the live app and sign in with Google. You do not need to configure Firebase or enable any APIs. The setup instructions below are only for developers hosting their own copy.
+| Language | Demo | Share from your phone |
+|---|---|---|
+| [English](https://ig-friends-tracker.vercel.app/?lang=en) | [Try 35mm](https://ig-friends-tracker.vercel.app/demo/github?lang=en) | [iPhone and Android](https://ig-friends-tracker.vercel.app/share-instagram-profile?lang=en) |
+| [繁體中文](USAGE_zh.md) | [免登入試用](https://ig-friends-tracker.vercel.app/demo/github?lang=zh-TW) | [分享設定教學](https://ig-friends-tracker.vercel.app/share-instagram-profile?lang=zh-TW) |
+| [简体中文](https://ig-friends-tracker.vercel.app/?lang=zh-CN) | [免登录体验](https://ig-friends-tracker.vercel.app/demo/github?lang=zh-CN) | [分享设置教程](https://ig-friends-tracker.vercel.app/share-instagram-profile?lang=zh-CN) |
+| [日本語](https://ig-friends-tracker.vercel.app/?lang=ja) | [ログインせずに試す](https://ig-friends-tracker.vercel.app/demo/github?lang=ja) | [共有の設定](https://ig-friends-tracker.vercel.app/share-instagram-profile?lang=ja) |
+
+To save your own notes, sign in with Google. You can use the hosted app for free without a developer account or an Instagram password. Optional profile lookups use your own Apify credits.
+
+[Share feedback on the demo](https://github.com/rickuuyu-create/ig-friends-tracker/issues/new?template=first_use.md) using fictional examples only. GitHub issues are public.
 
 ## Screenshots
 
@@ -36,7 +45,7 @@ IG Friends Tracker helps you remember where you met someone, what you discussed,
 
 ## Privacy model
 
-There is no application backend and no shared contacts database. The app requests Google's narrow `drive.file` scope, which limits it to files the app created for the signed-in user. The developer cannot access users' friend records.
+There is no application backend. The app requests Google's narrow `drive.file` scope, which limits it to files the app created for the signed-in user. The app has no shared contact list. If you share your Sheet, people with access can read its contents.
 
 Optional Apify tokens are stored in the user's browser and sent directly to Apify. They never pass through an app-owned server.
 
@@ -54,7 +63,8 @@ src/
   lib/                  Google APIs, Firebase, tags, images and identity helpers
   onboarding/           First-use guided tour
   pages/                Dashboard, forms, details, settings and privacy policy
-  App.tsx                Authentication gate and routes
+  App.tsx                Authentication gate and signed-in routes
+  main.tsx               Public pages and lazy account loading
 .env.example            Firebase client configuration template
 vercel.json             SPA rewrite rules for Vercel
 ```
@@ -63,7 +73,7 @@ vercel.json             SPA rewrite rules for Vercel
 
 ### Prerequisites
 
-- Node.js 18 or newer
+- Node.js 22.13+ or 24 for development and tests
 - A Google account
 - A Firebase project
 
@@ -127,13 +137,13 @@ Paste an Instagram profile link on the welcome screen or dashboard. A signed-out
 
 On supported Android browsers, install the web app, open it once and choose **IG Friends** from the system share menu. The production service worker receives the POST locally. The development server does not register it. On iPhone, use Paste or set up an Apple Shortcut as described in the in-app sharing guide. External links use the fragment after '/share#' with a URL-encoded profile link and require a manual lookup.
 
-The production build pre-renders four localized home pages and the privacy page. Vercel routes the language query to the matching HTML. Other hosts should mirror the rules in vercel.json. Vercel Web Analytics counts page views with query strings and friend record IDs removed.
+The production build pre-renders four localized home pages, sharing guides and demos, plus the privacy page. The sitemap lists only the home pages, guides and privacy page. Campaign demo paths are excluded from indexing. Vercel routes the language query to the matching HTML. Other hosts should mirror the rules in vercel.json. Vercel Web Analytics counts page views with query strings and friend record IDs removed.
 
 ## Optional Apify integration
 
 Users who want automatic profile lookups can add their own token under **Settings**. Use the checkbox and save to opt into automatic lookup on share or paste. This sends the username to Apify and may consume paid credits. Cancelling in the app stops waiting and may not cancel the remote run. The profile link itself only provides the username.
 
-Instagram scraping can fail temporarily when Instagram changes its protections. A matching lookup fills blank ID, name and avatar fields. When the host permits it, the browser compresses the image locally. Otherwise the app keeps the remote link, which can expire. The photo guide copies the entered username and opens a third-party downloader in a new tab; it never asks for an Instagram password. The external service supports public profiles only and may change or stop working.
+Instagram scraping can fail temporarily when Instagram changes its protections. A matching lookup fills blank ID, name and avatar fields. When the host permits it, the browser compresses the image locally. Otherwise the app keeps the remote link, which can expire. The photo guide copies the entered username and opens a third-party downloader in a new tab. IG Friends Tracker never asks for an Instagram password. The external service supports public profiles only and may change or stop working.
 
 ## Commands
 
@@ -143,6 +153,8 @@ npm test          # import, storage and locale checks on Node 22.13+ or 24
 npm run lint      # TypeScript check
 npm run build     # production build
 npm run preview   # preview the production build
+node scripts/check-release.mjs        # check generated pages and routes
+node scripts/check-release.mjs --live # verify the public deployment
 ```
 
 ## Contributing

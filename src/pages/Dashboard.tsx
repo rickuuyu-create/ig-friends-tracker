@@ -8,6 +8,7 @@ import IgAvatar from '../components/IgAvatar';
 import SpeakNameButton from '../components/SpeakNameButton';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import TagFilterBar from '../components/TagFilterBar';
+import { matchesFriend, matchingNote } from '../lib/search';
 import { cn } from '../lib/utils';
 import { collectTagUsage, hasEveryTag, parseTags } from '../lib/tags';
 import { useI18n } from '../i18n';
@@ -64,19 +65,8 @@ export default function Dashboard({ spreadsheetId }: { spreadsheetId: string }) 
       : [...current, tag]);
   };
 
-  const query = search.trim().toLocaleLowerCase();
-  const filtered = friends.filter((friend) => {
-    const matchesSearch = !query || [
-      friend.username,
-      friend.name,
-      friend.tags,
-      friend.occasion,
-      friend.location,
-      friend.notes,
-      friend.usernameHistory || '',
-    ].some((value) => value.toLocaleLowerCase().includes(query));
-    return matchesSearch && hasEveryTag(friend.tags, activeTags);
-  });
+  const filtered = friends.filter(friend =>
+    matchesFriend(friend, search) && hasEveryTag(friend.tags, activeTags));
 
   const sorted = [...filtered].sort((a, b) => {
     if (sortBy === 'name') return (a.name || a.username).localeCompare(b.name || b.username);
@@ -122,6 +112,7 @@ export default function Dashboard({ spreadsheetId }: { spreadsheetId: string }) 
           <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
           <input
             type="search"
+            aria-label={t('dashboard.search')}
             placeholder={t('dashboard.search')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -160,61 +151,67 @@ export default function Dashboard({ spreadsheetId }: { spreadsheetId: string }) 
             <p>{t('dashboard.noFriends')}</p>
             {(search || activeTags.length > 0) && <p className="mt-1 text-sm">{t('dashboard.tryDifferent')}</p>}
           </div>
-        ) : sorted.map((friend, index) => (
-          <article
-            key={friend.id}
-            tabIndex={0}
-            role="link"
-            onClick={() => navigate(`/view/${friend.id}`)}
-            onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && navigate(`/view/${friend.id}`)}
-            className="cursor-pointer rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-300"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="flex flex-wrap items-center gap-2 font-semibold text-gray-900">
-                  <span className="truncate">{friend.name || friend.username}</span>
-                  <SpeakNameButton name={friend.name} username={friend.username} tourId={index === 0 ? 'speak-name' : undefined} />
-                  {getFollowUpStatus(friend) && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">
-                      {t('dashboard.followUpBadge')}
-                      <span className="rounded bg-amber-200 px-1 text-[9px] lowercase text-amber-900">{getFollowUpStatus(friend)}</span>
-                    </span>
-                  )}
-                </h2>
-                <p className="mb-2 truncate text-sm font-medium text-indigo-600">@{friend.username}</p>
+        ) : sorted.map((friend, index) => {
+          const excerpt = matchingNote(friend.notes, search);
+          return (
+            <article
+              key={friend.id}
+              tabIndex={0}
+              role="link"
+              onClick={() => navigate(`/view/${friend.id}`)}
+              onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && navigate(`/view/${friend.id}`)}
+              className="cursor-pointer rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="flex flex-wrap items-center gap-2 font-semibold text-gray-900">
+                    <span className="truncate">{friend.name || friend.username}</span>
+                    <SpeakNameButton name={friend.name} username={friend.username} tourId={index === 0 ? 'speak-name' : undefined} />
+                    {getFollowUpStatus(friend) && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                        {t('dashboard.followUpBadge')}
+                        <span className="rounded bg-amber-200 px-1 text-[9px] lowercase text-amber-900">{getFollowUpStatus(friend)}</span>
+                      </span>
+                    )}
+                  </h2>
+                  <p className="mb-2 truncate text-sm font-medium text-indigo-600">@{friend.username}</p>
+                </div>
+                <IgAvatar username={friend.username} name={friend.name} customUrl={friend.photoUrl} className="h-12 w-12" />
               </div>
-              <IgAvatar username={friend.username} name={friend.name} customUrl={friend.photoUrl} className="h-12 w-12" />
-            </div>
-            <div className="mt-1 flex flex-col gap-1.5">
-              {(friend.occasion || friend.location || friend.date) && (
-                <div className="flex items-center text-xs text-gray-500">
-                  <MapPin className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
-                  <span className="truncate">{[friend.occasion || friend.location, friend.date].filter(Boolean).join(' • ')}</span>
-                </div>
-              )}
-              {friend.tags && (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {parseTags(friend.tags).map((tag) => {
-                    const active = activeTags.some((item) => item.toLocaleLowerCase() === tag.toLocaleLowerCase());
-                    return (
-                      <button
-                        key={tag.toLocaleLowerCase()}
-                        type="button"
-                        onClick={(event) => { event.preventDefault(); event.stopPropagation(); toggleTag(tag); }}
-                        className={cn(
-                          'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
-                          active ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-100 text-gray-600 hover:bg-indigo-50 hover:text-indigo-600',
-                        )}
-                      >
-                        <Tag className="mr-1 h-3 w-3" />{tag}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </article>
-        ))}
+              <div className="mt-1 flex flex-col gap-1.5">
+                {(friend.occasion || friend.location || friend.date) && (
+                  <div className="flex items-center text-xs text-gray-500">
+                    <MapPin className="mr-1.5 h-3.5 w-3.5 flex-shrink-0" />
+                    <span className="truncate">{[friend.occasion || friend.location, friend.date].filter(Boolean).join(' • ')}</span>
+                  </div>
+                )}
+                {excerpt && (
+                  <p className="line-clamp-2 break-words text-sm text-gray-700">{excerpt}</p>
+                )}
+                {friend.tags && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {parseTags(friend.tags).map((tag) => {
+                      const active = activeTags.some((item) => item.toLocaleLowerCase() === tag.toLocaleLowerCase());
+                      return (
+                        <button
+                          key={tag.toLocaleLowerCase()}
+                          type="button"
+                          onClick={(event) => { event.preventDefault(); event.stopPropagation(); toggleTag(tag); }}
+                          className={cn(
+                            'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
+                            active ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-100 text-gray-600 hover:bg-indigo-50 hover:text-indigo-600',
+                          )}
+                        >
+                          <Tag className="mr-1 h-3 w-3" />{tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </main>
 
       <footer className="sticky bottom-0 border-t border-gray-200 bg-white p-4">

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
+import { guidePath, isDemoPath, localPath } from '../lib/publicPages';
 import en from './en.json';
 import zhTW from './zhTW.json';
 import zhCN from './zhCN.json';
@@ -16,7 +17,7 @@ export const locales: Record<Language, { name: string; tag: string }> = {
   ja: { name: '日本語', tag: 'ja' },
 };
 const LANGUAGE_KEY = 'ig_friends_language';
-export const home = (lang: Language) => lang === 'en' ? '/' : '/?lang=' + lang;
+export const home = (lang: Language) => localPath(lang, '/');
 const isLanguage = (value: string | null): value is Language =>
   !!value && Object.hasOwn(messages, value);
 
@@ -51,17 +52,43 @@ export function I18nProvider({ children, initial }: { children: React.ReactNode;
     setLanguageState(next);
     try { localStorage.setItem(LANGUAGE_KEY, next); } catch { /* ignore */ }
     if (location.pathname === '/') navigate(home(next), { replace: true });
+    else if (isDemoPath(location.pathname) || location.pathname === guidePath) navigate(localPath(next, location.pathname), { replace: true });
   };
 
   useEffect(() => {
     const strings = messages[language];
     const isPrivacy = location.pathname === '/privacy';
-    const title = isPrivacy ? strings['privacy.title'] + ' · IG Friends Tracker' : strings['meta.title'];
-    const description = strings[isPrivacy ? 'privacy.whatBody' : 'meta.description'];
+    const isDemo = isDemoPath(location.pathname);
+    const isGuide = location.pathname === guidePath;
+    const isHome = location.pathname === '/';
+    const page = isDemo ? '/demo' : isGuide ? guidePath : '/';
+    const titleKey = isPrivacy ? 'privacy.title' : isDemo ? 'demo.title' : isGuide ? 'guide.title' : 'meta.title';
+    const title = strings[titleKey] + (titleKey === 'meta.title' ? '' : ' · IG Friends Tracker');
+    const description = strings[isPrivacy ? 'privacy.whatBody' : isDemo ? 'demo.description' : isGuide ? 'guide.description' : 'meta.description'];
     document.documentElement.lang = locales[language].tag;
     document.title = title;
     const param = new URLSearchParams(location.search).get('lang');
-    const url = SITE_URL + (isPrivacy ? '/privacy' : home(isLanguage(param) ? param : 'en'));
+    const code = isLanguage(param) ? param : 'en';
+    const url = SITE_URL + (isPrivacy ? '/privacy' : localPath(code, page));
+    const robots = document.head.querySelector('meta[name="robots"]');
+    if (isHome || isGuide || isPrivacy) robots?.remove();
+    else if (!robots) {
+      const el = document.createElement('meta');
+      el.name = 'robots';
+      el.content = 'noindex';
+      document.head.append(el);
+    }
+    document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(el => el.remove());
+    if (isHome || isGuide || isDemo) {
+      for (const lang of [...Object.keys(locales) as Language[], 'x-default' as const]) {
+        const el = document.createElement('link');
+        el.rel = 'alternate';
+        el.hreflang = lang === 'x-default' ? lang : locales[lang].tag;
+        el.href = SITE_URL + localPath(lang === 'x-default' ? 'en' : lang, page);
+        document.head.append(el);
+      }
+    }
+    if (!isHome) document.head.querySelector('script[type="application/ld+json"]')?.remove();
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
     document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
     document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]').forEach(el => el.setAttribute('content', title));

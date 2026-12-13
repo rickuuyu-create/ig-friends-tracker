@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import LanguageSwitcher from '../components/LanguageSwitcher';
-import { useI18n } from '../i18n';
+import { home, useI18n } from '../i18n';
 
 export default function Privacy() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const sections = [
     ['privacy.whatTitle', 'privacy.whatBody'],
     ['privacy.googleTitle', 'privacy.googleBody'],
@@ -17,7 +17,7 @@ export default function Privacy() {
     <div className="mx-auto min-h-screen max-w-md bg-gray-50">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-200 bg-white px-4 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <Link to="/" className="-ml-2 flex h-9 w-9 flex-none items-center justify-center rounded-full text-gray-500 hover:bg-gray-100" title={t('common.back')}>
+          <Link to={home(language)} className="-ml-2 flex h-9 w-9 flex-none items-center justify-center rounded-full text-gray-500 hover:bg-gray-100" title={t('common.back')}>
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <h1 className="truncate text-xl font-bold text-gray-900">{t('privacy.title')}</h1>

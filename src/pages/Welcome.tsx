@@ -1,51 +1,59 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Users } from 'lucide-react';
-import ShareGuide from '../components/ShareGuide';
-import LanguageSwitcher from '../components/LanguageSwitcher';
+import { ArrowRight, Search } from 'lucide-react';
+import PublicHeader from '../components/PublicHeader';
 import LandingContent from '../components/LandingContent';
 import ProfileImport from '../components/ProfileImport';
 import type { ImportDraft } from '../lib/profile';
-import { useI18n } from '../i18n';
+import { demoPath, guidePath, localPath } from '../lib/publicPages';
+import { home, useI18n } from '../i18n';
 
 export default function Welcome({ handleLogin, isLoggingIn = false, loginError = '', note = '', onNote }: {
   note?: string; onNote?: (note: string) => void;
   handleLogin: () => void; isLoggingIn?: boolean; loginError?: string;
 }) {
-  const { t } = useI18n();
-  const draft = useLocation().state as ImportDraft | null;
+  const { language, t } = useI18n();
+  const { pathname, state } = useLocation();
+  const draft = state as ImportDraft | null;
+  const landing = pathname === '/';
+  const title = draft?.handle ? t('import.ready') : landing ? t('login.headline') : t('form.newFriend');
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="relative flex flex-col items-center justify-center px-4 pb-12 pt-20 sm:py-20">
-        <div className="absolute right-4 top-4"><LanguageSwitcher /></div>
-        <div className="w-full max-w-md space-y-5 rounded-2xl border border-gray-200 bg-white p-5 text-center shadow-sm sm:p-8">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
-            <Users className="h-8 w-8" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">{t('login.title')}</h1>
-            <p className="mt-3 leading-relaxed text-gray-500">{t('login.subtitle')}</p>
-          </div>
+    <div className="demo-screen min-h-dvh bg-[#f4f7f5] text-[#152a25]">
+      <PublicHeader />
+      <main className="mx-auto grid max-w-5xl items-center gap-6 px-4 pb-10 pt-4 sm:px-8 md:min-h-[70dvh] md:grid-cols-[1fr_1fr] md:gap-x-10 md:pb-16 lg:gap-x-16">
+        <div>
+          <h1 className="text-balance text-[1.95rem] font-bold leading-[1.16] tracking-tight sm:text-4xl lg:text-[3.35rem]">{title}</h1>
+          <p className="mt-3 max-w-md text-pretty leading-relaxed text-[#45615a] sm:text-lg">
+            {draft?.handle ? t('import.pending') : t(landing ? 'login.subtitle' : 'import.prompt')}
+          </p>
+          {landing && (
+            <Link to={demoPath(language)}
+              className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-[#145b47] px-5 font-semibold text-white hover:bg-[#0a4938] md:w-auto">
+              <Search size={18} aria-hidden="true" />{t('demo.link')} <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+        <div className="min-w-0 space-y-4 rounded-2xl border border-[#dbe4df] bg-white p-5 shadow-[0_10px_35px_-20px_rgba(18,52,42,0.2)] sm:p-7">
           {draft?.handle ? (
-            <div className="rounded-xl bg-indigo-50 p-4 text-left">
+            <div className="text-left">
               <div className="flex items-center gap-3">
-                <strong className="min-w-0 flex-1 break-all text-indigo-900">@{draft.handle}</strong>
-                <Link to="/" replace className="text-sm text-indigo-700">{t('common.cancel')}</Link>
+                <strong className="min-w-0 flex-1 break-all text-[#145b47]">@{draft.handle}</strong>
+                <Link to={home(language)} replace className="inline-flex min-h-11 items-center text-sm text-[#145b47] underline">{t('common.cancel')}</Link>
               </div>
-              <textarea className="mt-3 w-full rounded-lg border border-indigo-200 bg-white p-3 text-base focus:outline-indigo-500"
+              <textarea className="mt-3 w-full rounded-lg border border-[#b7cbc3] bg-white p-3 text-base focus:outline-[#17634d]"
                 rows={2} value={note} aria-label={t('form.notes')} placeholder={t('form.notesPlaceholder')}
                 onChange={event => onNote?.(event.target.value)} />
-              <p className="mt-1 text-sm text-gray-600">{t('import.pending')}</p>
             </div>
           ) : (
             <div className="space-y-2">
+              <h2 className="text-left text-base font-semibold sm:text-lg">{t('import.action')}</h2>
               <ProfileImport invalid={draft?.handle === ''} />
-              <p className="text-left text-xs leading-relaxed text-gray-500">{t('import.help')}</p>
+              <p className="text-left text-sm leading-relaxed text-[#526d64]">{t('import.help')}</p>
             </div>
           )}
           <button
             onClick={handleLogin}
             disabled={isLoggingIn}
-            className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white px-6 py-3 font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#b7cbc3] bg-white px-3 py-3 font-medium text-[#153d31] transition-colors hover:bg-[#f4f7f5] focus:outline-none focus:ring-2 focus:ring-[#186853] focus:ring-offset-2 disabled:opacity-60"
           >
             <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
               <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -56,11 +64,13 @@ export default function Welcome({ handleLogin, isLoggingIn = false, loginError =
             {isLoggingIn ? t('login.signingIn') : t('login.signIn')}
           </button>
           {loginError && <p className="text-sm text-red-600">{loginError}</p>}
-          <ShareGuide />
-          <Link to="/privacy" className="block text-xs text-gray-400 hover:text-gray-600 hover:underline">{t('login.privacy')}</Link>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-[#e6eeeb] pt-1 text-sm">
+            {!draft?.handle && <Link to={localPath(language, guidePath)} className="inline-flex min-h-11 items-center font-medium text-[#145b47] underline underline-offset-4">{t('import.guide')}</Link>}
+            <Link to="/privacy" target={draft?.handle ? '_blank' : undefined} rel="noopener" className="inline-flex min-h-11 items-center text-[#526d64] hover:underline">{t('login.privacy')}</Link>
+          </div>
         </div>
-      </div>
-      <LandingContent onGetStarted={handleLogin} />
+      </main>
+      {landing && <LandingContent onGetStarted={handleLogin} />}
     </div>
   );
 }

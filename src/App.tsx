@@ -8,7 +8,6 @@ import AddFriend from './pages/AddFriend';
 import FriendDetails from './pages/FriendDetails';
 import EditFriend from './pages/EditFriend';
 import Settings from './pages/Settings';
-import Privacy from './pages/Privacy';
 import { useI18n } from './i18n';
 import { OnboardingProvider } from './onboarding';
 
@@ -87,8 +86,6 @@ export default function App() {
       setIsLoggingIn(false);
     }
   };
-
-  if (location.pathname === '/privacy') return <Privacy />;
 
   if (isLoading) {
     return <div className="flex h-screen items-center justify-center bg-gray-50"><div className="h-12 w-12 animate-spin rounded-full border-b-2 border-indigo-600" /></div>;

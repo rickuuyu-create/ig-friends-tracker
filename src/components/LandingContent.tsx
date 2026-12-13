@@ -1,4 +1,6 @@
 import { BellRing, Fingerprint, Github, MapPin, ShieldCheck, Smartphone, StickyNote, Tags } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { guidePath, localPath } from '../lib/publicPages';
 import { home, locales, type Language, useI18n } from '../i18n';
 
 const REPO_URL = 'https://github.com/rickuuyu-create/ig-friends-tracker';
@@ -6,7 +8,7 @@ const REPO_URL = 'https://github.com/rickuuyu-create/ig-friends-tracker';
 // Marketing copy shown below the sign-in card. It exists so search engines have
 // real content to index, and so first-time visitors know what the app does.
 export default function LandingContent({ onGetStarted }: { onGetStarted: () => void }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
 
   const features = [
     { icon: StickyNote, title: 'landing.f1Title', body: 'landing.f1Body' },
@@ -33,65 +35,67 @@ export default function LandingContent({ onGetStarted }: { onGetStarted: () => v
     <div className="w-full bg-white">
       <div className="mx-auto max-w-3xl space-y-16 px-5 py-16">
         <section className="space-y-4 text-center">
-          <h2 className="text-2xl font-bold leading-snug text-gray-900 sm:text-3xl">{t('landing.problemTitle')}</h2>
-          <p className="mx-auto max-w-2xl leading-relaxed text-gray-600">{t('landing.problemBody')}</p>
+          <h2 className="text-2xl font-bold leading-snug text-[#152a25] sm:text-3xl">{t('landing.problemTitle')}</h2>
+          <p className="mx-auto max-w-2xl leading-relaxed text-[#45615a]">{t('landing.problemBody')}</p>
         </section>
 
         <section className="space-y-6">
-          <h2 className="text-center text-xl font-bold text-gray-900 sm:text-2xl">{t('landing.featuresTitle')}</h2>
+          <h2 className="text-center text-xl font-bold text-[#152a25] sm:text-2xl">{t('landing.featuresTitle')}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {features.map(({ icon: Icon, title, body }) => (
               <div key={title} className="rounded-lg border border-gray-200 bg-gray-50 p-5">
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#deeee7] text-[#145b47]">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <h3 className="font-semibold text-gray-900">{t(title)}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{t(body)}</p>
+                <h3 className="font-semibold text-[#152a25]">{t(title)}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#45615a]">{t(body)}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="rounded-lg border border-indigo-100 bg-indigo-50 p-6 sm:p-8">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-white text-indigo-700">
+        <section className="rounded-lg border border-[#dbe4df] bg-[#edf6f2] p-6 sm:p-8">
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[#145b47]">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-bold text-gray-900">{t('landing.privacyTitle')}</h2>
+          <h2 className="text-xl font-bold text-[#152a25]">{t('landing.privacyTitle')}</h2>
           <p className="mt-2 leading-relaxed text-gray-700">{t('landing.privacyBody')}</p>
         </section>
 
         <section className="space-y-6">
-          <h2 className="text-center text-xl font-bold text-gray-900 sm:text-2xl">{t('landing.howTitle')}</h2>
+          <h2 className="text-center text-xl font-bold text-[#152a25] sm:text-2xl">{t('landing.howTitle')}</h2>
           <ol className="space-y-4">
             {steps.map((step, index) => (
               <li key={step} className="flex gap-4">
-                <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-indigo-600 font-bold text-white">
+                <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#145b47] font-bold text-white">
                   {index + 1}
                 </span>
-                <p className="pt-1 leading-relaxed text-gray-600">{t(step)}</p>
+                <p className="pt-1 leading-relaxed text-[#45615a]">{t(step)}</p>
               </li>
             ))}
           </ol>
+          <Link className="inline-flex min-h-11 items-center font-medium text-[#145b47] underline underline-offset-4 hover:text-[#0a4938]"
+            to={localPath(language, guidePath)}>{t('guide.link')}</Link>
         </section>
 
         <section className="space-y-5">
-          <h2 className="text-center text-xl font-bold text-gray-900 sm:text-2xl">{t('landing.faqTitle')}</h2>
+          <h2 className="text-center text-xl font-bold text-[#152a25] sm:text-2xl">{t('landing.faqTitle')}</h2>
           <div className="space-y-4">
             {faqs.map(([question, answer]) => (
               <div key={question} className="rounded-lg border border-gray-200 p-5">
-                <h3 className="font-semibold text-gray-900">{t(question)}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{t(answer)}</p>
+                <h3 className="font-semibold text-[#152a25]">{t(question)}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#45615a]">{t(answer)}</p>
               </div>
             ))}
           </div>
         </section>
 
         <section className="space-y-4 border-t border-gray-200 pt-12 text-center">
-          <h2 className="text-xl font-bold text-gray-900 sm:text-2xl">{t('landing.ctaTitle')}</h2>
-          <p className="text-gray-600">{t('landing.ctaBody')}</p>
+          <h2 className="text-xl font-bold text-[#152a25] sm:text-2xl">{t('landing.ctaTitle')}</h2>
+          <p className="text-[#45615a]">{t('landing.ctaBody')}</p>
           <button
             onClick={onGetStarted}
-            className="mx-auto flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-8 py-3 font-medium text-white transition-colors hover:bg-indigo-700"
+            className="mx-auto flex items-center justify-center gap-2 rounded-lg bg-[#145b47] px-8 py-3 font-medium text-white transition-colors hover:bg-[#0a4938]"
           >
             {t('login.signIn')}
           </button>
@@ -105,7 +109,7 @@ export default function LandingContent({ onGetStarted }: { onGetStarted: () => v
             {t('landing.github')}
           </a>
         </section>
-        <nav className="flex flex-wrap justify-center gap-5 text-sm text-indigo-700" aria-label="Languages">
+        <nav className="flex flex-wrap justify-center gap-5 text-sm text-[#145b47]" aria-label="Languages">
           {(Object.keys(locales) as Language[]).map(lang => (
             <a key={lang} href={lang === 'en' ? '/?lang=en' : home(lang)} hrefLang={locales[lang].tag}>
               {locales[lang].name}

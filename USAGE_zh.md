@@ -1,5 +1,9 @@
 # IG Friends Tracker 繁體中文使用說明
 
+[免登入試用虛構名單](https://ig-friends-tracker.vercel.app/demo/github?lang=zh-TW) · [開啟繁中版](https://ig-friends-tracker.vercel.app/?lang=zh-TW) · [iPhone 與 Android 分享教學](https://ig-friends-tracker.vercel.app/share-instagram-profile?lang=zh-TW)
+
+試試搜尋「35mm」，找出在攝影散步借你鏡頭的人。改寫她的備註，再用新關鍵字搜尋。離開示範時，所有改動都會清除。正式名單也能搜尋 @帳號、舊帳號和全形字元。搜尋筆記時，只會顯示吻合的片段。
+
 IG Friends Tracker 是一個私隱優先的個人人脈筆記工具。它協助你記錄在 Instagram 認識的朋友、認識場合、筆記、標籤和跟進日期。
 
 所有朋友記錄都存放在**使用者自己的 Google Drive**，App 會自動建立一份名為 `IG Friends Database` 的 Google 試算表。開發者沒有共用資料庫，也看不到使用者的朋友記錄。
